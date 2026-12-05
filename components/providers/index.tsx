@@ -16,7 +16,6 @@ export * from "./mobile-tab-provider";
 export * from "./sidebar-provider";
 export * from "./prompt-provider";
 export * from "./query-provider";
-export * from "./recaptcha-provider";
 export { TurnstileProvider, useTurnstileContext } from "./turnstile-provider";
 
 /* ========================================================= */

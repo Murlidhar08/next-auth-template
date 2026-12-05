@@ -15,11 +15,14 @@ export default function PasskeyAuth({ lastLogin, loading, setLoading }: { lastLo
         setPasskeyLoading(true);
 
         try {
-            const { error } = await authClient.signIn.passkey();
+            const { data, error } = await authClient.signIn.passkey();
             if (error) {
                 toast.error(error.message || "Passkey authentication failed");
                 setLoading(false);
                 setPasskeyLoading(false);
+            } else if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+                // Better Auth twoFactorClient handles navigation to /two-factor
+                return;
             } else {
                 onIdentityChange();
                 window.location.assign("/dashboard");

@@ -1,25 +1,23 @@
-import { auth } from "@/lib/auth/auth";
-import { cookies, headers } from "next/headers";
+import { getServerSession } from "@/lib/auth/auth";
+import { getAuthenticatedRedirectPath } from "@/lib/auth/redirect";
+import { cookies } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import TwoFactorClient from "./components/two-factor-client";
 
 export default async function TwoFactorPage() {
-  const reqHeaders = await headers();
-  const session = await auth.api.getSession({ headers: reqHeaders });
+  const session = await getServerSession();
 
-  // 1. Check for pending 2FA token cookie on the SERVER first (F3)
+  // Check for pending 2FA challenge cookie on the server
   const cookieStore = await cookies();
-  const allCookies = cookieStore.getAll();
-  const has2faCookie = allCookies.some(c => /two_factor/.test(c.name));
+  const has2faCookie = cookieStore.getAll().some((c) => /two_factor/.test(c.name));
 
-  // 2. If no 2FA pending challenge cookie exists -> redirect away
+  // If no 2FA pending challenge cookie exists, route based on session state
   if (!has2faCookie) {
-    if (session) {
-      redirect("/dashboard");
+    if (session?.user) {
+      redirect(getAuthenticatedRedirectPath(session.user) as any);
     }
     redirect("/login", RedirectType.replace);
   }
 
-  // 3. 2FA challenge is present: render verification client
   return <TwoFactorClient />;
 }

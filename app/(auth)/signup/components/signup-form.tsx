@@ -37,15 +37,6 @@ export function SignupForm() {
   const copy = AUTH_PAGES_COPY.signup;
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
-  useEffect(() => {
-    authClient.getSession().then((session) => {
-      if (session.data) {
-        if (session.data.user.banned) router.push("/banned" as any);
-        else router.push("/dashboard" as any);
-      }
-    });
-  }, [router]);
-
   // Debounced username availability check
   useEffect(() => {
     if (!username) {

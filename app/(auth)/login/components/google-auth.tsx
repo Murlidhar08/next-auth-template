@@ -10,6 +10,7 @@ export default function GoogleAuth({ lastLogin, loading, setLoading }: { lastLog
     const [googleLoading, setGoogleLoading] = useState(false);
     const handleGoogle = async () => {
         setLoading(true);
+        setGoogleLoading(true);
         try {
             await signInWithGoogle();
         } catch (err) {

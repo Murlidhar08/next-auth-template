@@ -4,13 +4,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff, Mail, User } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 // Lib
 import { authClient, onIdentityChange, signIn } from "@/lib/auth/auth-client";
 import { AUTH_PAGES_COPY } from "@/lib/config/auth-error-copy";
-import { UserStatus } from "@/lib/generated/prisma/enums";
 import { tran } from "@/lib/languages/i18n";
 
 // Components
@@ -30,62 +29,35 @@ interface LoginFormProps {
     discord: boolean;
     facebook: boolean;
   };
+  isAddAccount?: boolean;
+  initialErrorCode?: string;
 }
 
-export default function LoginForm({ providers }: LoginFormProps) {
+export default function LoginForm({
+  providers,
+  isAddAccount = false,
+  initialErrorCode,
+}: LoginFormProps) {
   const router = useRouter();
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    initialErrorCode === "session_expired" ? tran("auth.msg.session_expired") : ""
+  );
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [lastLogin, setLastLogin] = useState("");
-  const searchParams = useSearchParams();
-  const errorCode = searchParams.get("error");
   const turnstileRef = useRef<TurnstileInstance>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
-  const [isAddAccount, setIsAddAccount] = useState<boolean>(false);
   const copy = AUTH_PAGES_COPY.login;
 
-  const hasSocialLogin = providers.google || providers.discord || providers.facebook;
+  const enabledSocialCount = [providers.google, providers.discord, providers.facebook].filter(Boolean).length;
+  const hasSocialLogin = enabledSocialCount > 0;
 
-  // Handle URL errors (like session expired)
+  // Read last used login method after mount to avoid hydration mismatches
   useEffect(() => {
-    if (errorCode === "session_expired") {
-      setError(tran("auth.msg.session_expired"));
-    }
-  }, [errorCode]);
-
-  // Redirect to dashboard (skip if adding an account)
-  useEffect(() => {
-    const isAddAcc = searchParams.get("add_account") === "1";
-    if (isAddAcc) {
-      setLastLogin(authClient.getLastUsedLoginMethod() || "");
-      setIsAddAccount(true);
-      return;
-    }
-
-    // Redirect based on active session status
-    authClient.getSession()
-      .then((session) => {
-        if (session?.data?.user) {
-          const user = session.data.user;
-          const isBanned = user.banned || user.status === UserStatus.banned;
-          if (isBanned) {
-            router.push(`/banned?reason=${encodeURIComponent(user.banReason || "")}`);
-          } else if (user.status === UserStatus.suspended) {
-            router.push("/suspended");
-          } else if (user.status === UserStatus.pendingapproval) {
-            router.push("/pending-approval");
-          } else {
-            router.push("/dashboard");
-          }
-        }
-      });
-
-    // Last Login Method
     setLastLogin(authClient.getLastUsedLoginMethod() || "");
-  }, [router, searchParams])
+  }, []);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,16 +95,17 @@ export default function LoginForm({ providers }: LoginFormProps) {
         turnstileRef.current?.reset();
         setCaptchaToken(null);
         if (result.error.code === "BANNED_USER") {
-          const isAdd = isAddAccount || searchParams.get("add_account") === "1";
-          router.push(`/banned?reason=${encodeURIComponent(result.error.message || "")}${isAdd ? "&add_account=1" : ""}`);
+          router.push(`/banned?reason=${encodeURIComponent(result.error.message || "")}${isAddAccount ? "&add_account=1" : ""}`);
           return;
         }
         if (result.error.code === "SUSPENDED_USER") {
-          const isAdd = isAddAccount || searchParams.get("add_account") === "1";
-          router.push(`/suspended?reason=${encodeURIComponent(result.error.message || "")}${isAdd ? "&add_account=1" : ""}`);
+          router.push(`/suspended?reason=${encodeURIComponent(result.error.message || "")}${isAddAccount ? "&add_account=1" : ""}`);
           return;
         }
         setError(result.error.message || "Sign in failed");
+      } else if ((result.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+        // Better Auth twoFactorClient handles navigation to /two-factor
+        return;
       } else {
         onIdentityChange();
         window.location.assign("/dashboard");
@@ -262,7 +235,7 @@ export default function LoginForm({ providers }: LoginFormProps) {
               </div>
             </motion.div>
 
-            <motion.div variants={itemVariants} className={`grid ${providers.google && providers.discord ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
+            <motion.div variants={itemVariants} className={`grid ${enabledSocialCount >= 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
               {providers.google && (
                 <GoogleAuth
                   lastLogin={lastLogin}
