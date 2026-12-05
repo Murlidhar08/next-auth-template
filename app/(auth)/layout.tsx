@@ -11,14 +11,15 @@ export const dynamic = "force-dynamic";
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') || "";
+  const stpReq = await isSetupRequired();
 
   // Check if setup is needed
-  if (pathname !== "/setup" && await isSetupRequired()) {
+  if (pathname !== "/setup" && stpReq) {
     redirect("/setup" as any);
   }
 
   // If setup is NOT needed and user is trying to access /setup, redirect to login
-  if (pathname === "/setup" && !await isSetupRequired()) {
+  if (pathname === "/setup" && !stpReq) {
     redirect("/login" as any);
   }
 

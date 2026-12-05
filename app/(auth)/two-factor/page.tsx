@@ -10,8 +10,7 @@ export default async function TwoFactorPage() {
   // 1. Check for pending 2FA token cookie on the SERVER first (F3)
   const cookieStore = await cookies();
   const allCookies = cookieStore.getAll();
-
-  const has2faCookie = allCookies.some((c) => /two_factor/.test(c.name));
+  const has2faCookie = allCookies.some(c => /two_factor/.test(c.name));
 
   // 2. If no 2FA pending challenge cookie exists -> redirect away
   if (!has2faCookie) {
