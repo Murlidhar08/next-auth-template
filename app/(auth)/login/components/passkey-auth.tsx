@@ -7,7 +7,17 @@ import { Fingerprint } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export default function PasskeyAuth({ lastLogin, loading, setLoading }: { lastLogin: string, loading: boolean, setLoading: (loading: boolean) => void }) {
+export default function PasskeyAuth({
+    lastLogin,
+    loading,
+    setLoading,
+    callbackUrl = "/dashboard",
+}: {
+    lastLogin: string;
+    loading: boolean;
+    setLoading: (loading: boolean) => void;
+    callbackUrl?: string;
+}) {
     const [passkeyLoading, setPasskeyLoading] = useState(false);
 
     const handlePasskeySignIn = async () => {
@@ -25,7 +35,7 @@ export default function PasskeyAuth({ lastLogin, loading, setLoading }: { lastLo
                 return;
             } else {
                 onIdentityChange();
-                window.location.assign("/dashboard");
+                window.location.assign(callbackUrl);
             }
         } catch (err) {
             toast.error("An unexpected error occurred during passkey sign in");

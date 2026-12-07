@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 // Lib
 import { getServerSession } from "@/lib/auth/auth";
-import { getAuthenticatedRedirectPath } from "@/lib/auth/redirect";
+import { getAuthenticatedRedirectPath, sanitizeCallbackUrl } from "@/lib/auth/redirect";
 import { envServer } from "@/lib/env.server";
 
 // Components
@@ -12,18 +12,20 @@ interface LoginPageProps {
   searchParams: Promise<{
     add_account?: string;
     error?: string;
+    callbackUrl?: string;
   }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const isAddAccount = params.add_account === "1";
+  const safeCallbackUrl = sanitizeCallbackUrl(params.callbackUrl);
 
   // Redirect authenticated users on the server before rendering the login UI (prevents login screen flicker)
   if (!isAddAccount) {
     const session = await getServerSession();
     if (session?.user) {
-      redirect(getAuthenticatedRedirectPath(session.user) as any);
+      redirect(getAuthenticatedRedirectPath(session.user, safeCallbackUrl) as any);
     }
   }
 
@@ -38,6 +40,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       providers={providers}
       isAddAccount={isAddAccount}
       initialErrorCode={params.error}
+      callbackUrl={safeCallbackUrl}
     />
   );
 }

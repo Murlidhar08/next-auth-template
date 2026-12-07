@@ -31,13 +31,16 @@ interface LoginFormProps {
   };
   isAddAccount?: boolean;
   initialErrorCode?: string;
+  callbackUrl?: string;
 }
 
 export default function LoginForm({
   providers,
   isAddAccount = false,
   initialErrorCode,
+  callbackUrl,
 }: LoginFormProps) {
+  const destinationUrl = callbackUrl || "/dashboard";
   const router = useRouter();
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -108,7 +111,7 @@ export default function LoginForm({
         return;
       } else {
         onIdentityChange();
-        window.location.assign("/dashboard");
+        window.location.assign(destinationUrl);
       }
     } catch (err) {
       setLoading(false);
@@ -219,6 +222,7 @@ export default function LoginForm({
             lastLogin={lastLogin}
             loading={loading}
             setLoading={setLoading}
+            callbackUrl={destinationUrl}
           />
         </motion.form>
 
@@ -240,21 +244,24 @@ export default function LoginForm({
                 <GoogleAuth
                   lastLogin={lastLogin}
                   loading={loading}
-                  setLoading={setLoading} />
+                  setLoading={setLoading}
+                  callbackUrl={destinationUrl} />
               )}
 
               {providers.discord && (
                 <DiscordAuth
                   lastLogin={lastLogin}
                   loading={loading}
-                  setLoading={setLoading} />
+                  setLoading={setLoading}
+                  callbackUrl={destinationUrl} />
               )}
 
               {providers.facebook && (
                 <FacebookAuth
                   lastLogin={lastLogin}
                   loading={loading}
-                  setLoading={setLoading} />
+                  setLoading={setLoading}
+                  callbackUrl={destinationUrl} />
               )}
             </motion.div>
           </>
@@ -267,7 +274,11 @@ export default function LoginForm({
           <motion.div variants={itemVariants} className="mt-8 pt-8 border-t border-border/50">
             <p className="text-center text-muted-foreground">
               {"Don't have an account?"}{" "}
-              <Link tabIndex={8} href="/signup" className="font-bold text-primary hover:text-primary/80 transition-colors">
+              <Link
+                tabIndex={8}
+                href={(callbackUrl ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/signup") as any}
+                className="font-bold text-primary hover:text-primary/80 transition-colors"
+              >
                 Get Started
               </Link>
             </p>

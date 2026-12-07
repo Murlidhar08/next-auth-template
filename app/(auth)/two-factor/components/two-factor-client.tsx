@@ -9,7 +9,7 @@ import { AUTH_PAGES_COPY } from "@/lib/config/auth-error-copy";
 import { BackupCodeTab } from "./backup-code-tab";
 import { TotpForm } from "./totp-form";
 
-export default function TwoFactorClient() {
+export default function TwoFactorClient({ callbackUrl }: { callbackUrl?: string }) {
   const [showBackup, setShowBackup] = useState(false);
 
   return (
@@ -53,7 +53,7 @@ export default function TwoFactorClient() {
                 transition={{ duration: 0.3 }}
                 className="space-y-8"
               >
-                <TotpForm />
+                <TotpForm callbackUrl={callbackUrl} />
 
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
@@ -78,7 +78,7 @@ export default function TwoFactorClient() {
                 transition={{ duration: 0.3 }}
                 className="space-y-8"
               >
-                <BackupCodeTab />
+                <BackupCodeTab callbackUrl={callbackUrl} />
 
                 <div className="text-center">
                   <button
